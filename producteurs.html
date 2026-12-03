@@ -50,10 +50,11 @@ function eur(n){return Number(n).toLocaleString('fr-FR',{style:'currency',curren
 
 function list(){
   $('one').hidden=true;$('list').hidden=false;document.title='Producteurs et commerçants – Kaddi';
-  get('producers?select=id,name,kind,tagline,town&verified=eq.true&order=name').then(function(rows){
+  get('producers?select=id,name,kind,tagline,town,featured_until&verified=eq.true&order=name').then(function(rows){
+    var now=new Date();rows.sort(function(x,y){var fx=x.featured_until&&new Date(x.featured_until)>now?1:0,fy=y.featured_until&&new Date(y.featured_until)>now?1:0;return fy-fx});
     var b=$('items');b.innerHTML='';
     if(!rows.length){b.appendChild(el('p','small','Les premières fiches arrivent très bientôt.'));return}
-    rows.forEach(function(r){var a=el('a','card item');a.href='#'+r.id;a.appendChild(el('b',null,r.name));a.appendChild(el('div','small',[r.town,r.tagline].filter(Boolean).join(' · ')));b.appendChild(a)});
+    rows.forEach(function(r){var a=el('a','card item');a.href='#'+r.id;a.appendChild(el('b',null,r.name));if(r.featured_until&&new Date(r.featured_until)>now)a.appendChild(el('span','small',' · Sponsorisé'));a.appendChild(el('div','small',[r.town,r.tagline].filter(Boolean).join(' · ')));b.appendChild(a)});
   }).catch(function(){$('items').textContent='Chargement impossible pour le moment.'});
 }
 function one(id){
@@ -68,12 +69,13 @@ function one(id){
     if(f.tagline)o.appendChild(el('p',null,f.tagline));
     if(safe(f.photo_url)){var im=el('img','ph');im.src=f.photo_url;im.alt='';o.appendChild(im)}
     var c=el('div','card');
+    if(f.promo&&f.promo_until&&new Date(f.promo_until)>new Date()&&new Date(f.plan_until)>new Date()){var pr=el('p','msg ok','⭐ '+f.promo);c.appendChild(pr)}
     if(f.description)c.appendChild(el('p',null,f.description));
     [['Adresse',[f.address,f.town].filter(Boolean).join(', ')],['Horaires',f.hours],['Retrait',f.pickup],['Labels',f.labels]].forEach(function(x){if(x[1]){var p=el('p');p.appendChild(el('b',null,x[0]+' : '));p.appendChild(document.createTextNode(x[1]));p.style.whiteSpace='pre-line';c.appendChild(p)}});
     var L=el('div');
-    function link(t,h,key){if(h&&safe(h)||key==='tel'&&h){var a=el('a','lnk',t);a.href=key==='tel'?'tel:'+h.replace(/[^0-9+]/g,''):h;if(key!=='tel'){a.target='_blank';a.rel='noopener'}a.onclick=function(){rpc('track_producer',{p_secret:me(),p_producer:f.id,p_kind:'click'}).catch(function(){})};L.appendChild(a)}}
+    function link(t,h,key){if(h&&safe(h)||key==='tel'&&h){var a=el('a','lnk',t);a.href=key==='tel'?'tel:'+h.replace(/[^0-9+]/g,''):h;if(key!=='tel'){a.target='_blank';a.rel='noopener'}var kind=key==='tel'?'call':(key==='route'?'route':'site');a.onclick=function(){rpc('track_producer',{p_secret:me(),p_producer:f.id,p_kind:kind}).catch(function(){})};L.appendChild(a)}}
     link('📞 Appeler',f.phone,'tel');link('🌐 Site web',f.website);link('Facebook',f.facebook);link('Instagram',f.instagram);
-    if(f.lat!=null&&f.lon!=null)link('📍 Itinéraire','https://www.google.com/maps/dir/?api=1&destination='+f.lat+','+f.lon);
+    if(f.lat!=null&&f.lon!=null)link('📍 Itinéraire','https://www.google.com/maps/dir/?api=1&destination='+f.lat+','+f.lon,'route');
     c.appendChild(L);o.appendChild(c);
     o.appendChild(el('h2',null,'Produits'));
     var pc=el('div','card');

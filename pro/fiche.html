@@ -90,6 +90,21 @@ button.s{padding:7px 12px;font-size:15px}
   <div class="card" id="resbox"><p class="small">Chargement…</p></div>
   <h2>Statistiques</h2>
   <div class="card" id="stats"></div>
+  <h2>Offre du moment</h2>
+  <div class="card">
+    <p class="small">Un panier, une promo, un produit de saison : elle s’affiche en haut de votre fiche.</p>
+    <input id="promo" maxlength="140" placeholder="Ex. Panier garni 15 €, jusqu’à samedi">
+    <label>Durée<select id="promo_days"><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option></select></label>
+    <button type="button" id="promo_save">Publier l’offre</button> <button type="button" class="o" id="promo_off">Retirer</button>
+    <div id="promo_msg"></div>
+  </div>
+  <h2>Mise en avant</h2>
+  <div class="card">
+    <p class="small">Votre fiche est signalée « Sponsorisé » et remontée à l’accueil de Kaddi pendant 1 à 3 jours. Une mise en avant par mois, incluse dans Kaddi Pro (offert 1 an pour toute fiche créée avant le 30 juin 2027).</p>
+    <label>Durée<select id="boost_days"><option value="1">1 jour</option><option value="2">2 jours</option><option value="3" selected>3 jours</option></select></label>
+    <button type="button" id="boost_go">Mettre ma fiche en avant</button>
+    <div id="boost_msg"></div>
+  </div>
   <h2>Supprimer ma fiche</h2>
   <div class="card">
     <p class="small">La fiche et ses produits sont supprimés définitivement.</p>
@@ -145,6 +160,7 @@ function load(){
   });
 }
 function extra(){
+  $('promo').value=(farm&&farm.promo)||'';
   rpc('my_reservations',{p_secret:secret}).then(function(rows){
     rows=(rows||[]).filter(function(r){return r.as_producer});var b=$('resbox');b.innerHTML='';
     if(!rows.length){b.innerHTML='<p class="small">Aucune demande pour le moment.</p>';return}
@@ -157,7 +173,7 @@ function extra(){
       b.appendChild(d)})
   }).catch(function(){});
   rpc('producer_stats',{p_secret:secret}).then(function(rows){
-    var L={view:'Vues de la fiche',click:'Clics (appel, itinéraire, site)',reservation:'Demandes de réservation'};
+    var L={view:'Vues de la fiche',call:'Appels',route:'Itinéraires demandés',site:'Visites du site et des réseaux',click:'Autres clics',reservation:'Demandes de réservation'};
     $('stats').innerHTML='<table style="width:100%;border-collapse:collapse"><tr><th align=left>&nbsp;</th><th>7 jours</th><th>30 jours</th></tr>'+(rows||[]).map(function(r){return'<tr><td>'+(L[r.kind]||r.kind)+'</td><td align=center>'+r.last_7_days+'</td><td align=center>'+r.last_30_days+'</td></tr>'}).join('')+'</table>';
   }).catch(function(){});
 }
@@ -176,6 +192,11 @@ $('f').onsubmit=function(e){
     return rpc('my_producer',{p_secret:secret});
   }).then(function(j){if(j&&j.producer){farm=j.producer;$('extra').hidden=false;extra()}}).catch(function(e){msg(e.message)}).then(function(){$('save').disabled=false});
 };
+function note(id,t,ok){var e=$(id);e.className='msg '+(ok?'ok':'er');e.textContent=t}
+$('promo_save').onclick=function(){var t=$('promo').value.trim();if(!t){note('promo_msg','Écrivez l’offre à afficher.');return}
+  rpc('set_promo',{p_secret:secret,p_text:t,p_days:parseInt($('promo_days').value,10)}).then(function(){note('promo_msg','Offre publiée sur votre fiche.',true)}).catch(function(e){note('promo_msg',e.message)})};
+$('promo_off').onclick=function(){rpc('set_promo',{p_secret:secret,p_text:'',p_days:0}).then(function(){$('promo').value='';note('promo_msg','Offre retirée.',true)}).catch(function(e){note('promo_msg',e.message)})};
+$('boost_go').onclick=function(){rpc('boost_producer',{p_secret:secret,p_days:parseInt($('boost_days').value,10)}).then(function(end){note('boost_msg','Votre fiche est mise en avant jusqu’au '+new Date(end).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.',true)}).catch(function(e){note('boost_msg',e.message)})};
 $('del').onclick=function(){$('delask').hidden=false};
 $('delno').onclick=function(){$('delask').hidden=true};
 $('delyes').onclick=function(){rpc('delete_producer',{p_secret:secret}).then(function(){try{localStorage.removeItem('kaddi.pro.secret')}catch(e){}$('f').hidden=true;$('extra').hidden=true;msg('Votre fiche a été supprimée.',true)}).catch(function(e){msg(e.message)})};
