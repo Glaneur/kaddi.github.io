@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Votre réponse – Kaddi</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#EEF3EC;color:#1B2A1B}
+main{max-width:520px;margin:0 auto;padding:32px 16px}
+h1{color:#1B5E20;font-size:26px;line-height:1.2}
+p{font-size:18px;line-height:1.45}
+a.btn{display:block;background:#2E7D32;color:#fff;text-decoration:none;text-align:center;border-radius:28px;padding:16px;font-size:19px;font-weight:700;margin:18px 0}
+.small{font-size:15px;color:#4b5a4b}
+</style>
+</head>
+<body>
+<main>
+<h1 id="t">Un instant…</h1>
+<p id="m">Nous enregistrons votre réponse.</p>
+<div id="x"></div>
+<p class="small">Kaddi · Pont-Audemer · <a href="mailto:kaddi.appli@gmail.com">kaddi.appli@gmail.com</a></p>
+</main>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search), t=q.get('t')||'', a=q.get('a')||'';
+  var T=document.getElementById('t'), M=document.getElementById('m'), X=document.getElementById('x');
+  function fail(){T.textContent='Nous n’avons pas pu enregistrer votre réponse';M.textContent='Pas de souci : écrivez-nous simplement à kaddi.appli@gmail.com et nous nous en occupons.';}
+  if(!/^[0-9a-f]{18}$/.test(t)||(a!=='oui'&&a!=='non')){fail();return;}
+  fetch('https://gxkaurpbydwfybwxpoza.supabase.co/functions/v1/fiche-reponse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:t,a:a})})
+  .then(function(r){return r.json();}).then(function(d){
+    if(!d.ok){fail();return;}
+    if(a==='oui'){
+      T.textContent='Merci, c’est noté !';
+      M.textContent='Nous créons la fiche de '+d.name+' à partir des informations professionnelles publiques (nom, adresse, horaires, produits, téléphone, liens vers vos réseaux). Nous vous écrivons dès qu’elle est prête, avec le moyen de la modifier vous-même. Rien n’est publié avant votre validation.';
+    }else{
+      T.textContent='Entendu, c’est noté';
+      M.textContent='Vous créez votre fiche vous-même, à votre rythme. Elle est sans abonnement et sans commission.';
+      X.innerHTML='<a class="btn" href="/app/?espace=pro">Créer ma fiche</a>';
+    }
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
