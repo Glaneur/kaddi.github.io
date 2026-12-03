@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ma fiche Kaddi</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--g:#1B5E20;--g2:#2E7D32;--bg:#EEF3EC;--ink:#1B2A1B;--mut:#4b5a4b;--line:#d8e2d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+h1{color:var(--g);font-size:26px;margin:6px 0 4px}
+h2{color:var(--g);font-size:20px;margin:28px 0 8px}
+p,li,label{font-size:17px;line-height:1.4}
+.small{font-size:14px;color:var(--mut)}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #b7c6b4;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:80px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
+button{font:inherit;font-weight:700;border:0;border-radius:24px;padding:13px 20px;background:var(--g2);color:#fff;cursor:pointer}
+button.o{background:#fff;color:var(--g);border:2px solid var(--g2)}
+button.d{background:#fff;color:#b3261e;border:2px solid #b3261e}
+button.s{padding:7px 12px;font-size:15px}
+.prod{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:center;margin:8px 0}
+@media(max-width:520px){.prod{grid-template-columns:1fr 1fr}.prod .nm{grid-column:1/3}}
+.msg{padding:12px;border-radius:10px;margin:12px 0;font-weight:600}
+.ok{background:#dff3e0;color:#14532d}.er{background:#fde7e5;color:#8c1d18}
+.res{border-top:1px solid var(--line);padding:8px 0}
+.st{display:inline-block;padding:2px 10px;border-radius:12px;background:#eef;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Ma fiche Kaddi</h1>
+<p class="small">Cette page est personnelle : gardez son adresse (elle contient votre code de modification). Rien n'est publié avant la relecture de l'équipe Kaddi.</p>
+<div id="msg"></div>
+<div id="nosecret" class="card" hidden>
+  <p>Pour modifier une fiche, ouvrez le lien personnel reçu par e-mail. Pour créer une nouvelle fiche :</p>
+  <button id="newbtn">Créer ma fiche</button>
+</div>
+
+<form id="f" hidden>
+  <h2>Mon commerce ou ma ferme</h2>
+  <div class="card">
+    <label>Nom *<input id="name" maxlength="80" required></label>
+    <div class="row">
+      <label>Type<select id="kind"><option value="ferme">Ferme / producteur</option><option value="commerce">Commerce de rue</option><option value="clickcollect">Click &amp; collect</option><option value="distributeur">Distributeur</option></select></label>
+      <label>Ville *<input id="town" maxlength="80" required></label>
+    </div>
+    <label>Accroche<input id="tagline" maxlength="100" placeholder="Ex. : légumes de saison, cultivés ici"></label>
+    <label>Adresse *<input id="address" maxlength="160" required></label>
+    <p class="small"><button type="button" class="o s" id="geo">Localiser l'adresse sur la carte</button> <span id="geomsg"></span></p>
+    <label>Présentation<textarea id="description" maxlength="600"></textarea></label>
+    <div class="row">
+      <label>Téléphone (affiché aux clients)<input id="phone" maxlength="30" inputmode="tel"></label>
+      <label>Labels (bio, label rouge…)<input id="labels" maxlength="120"></label>
+    </div>
+    <label>Horaires<textarea id="hours" maxlength="400" placeholder="Lun–ven 9h–12h / 15h–19h&#10;Sam 9h–13h"></textarea></label>
+    <label>Comment récupérer vos produits<input id="pickup" maxlength="300" placeholder="Ex. : retrait à la ferme, à côté de la grange"></label>
+    <label>Places par créneau de retrait<input id="slot_cap" type="number" min="1" max="50" value="3"></label>
+  </div>
+
+  <h2>Mes liens</h2>
+  <div class="card">
+    <p class="small">Ils apparaissent sur votre fiche. Adresses complètes en https.</p>
+    <label>Site web<input id="website" maxlength="300" placeholder="https://…"></label>
+    <label>Page Facebook<input id="facebook" maxlength="300" placeholder="https://facebook.com/…"></label>
+    <label>Compte Instagram<input id="instagram" maxlength="300" placeholder="https://instagram.com/…"></label>
+    <label>Adresse d'une image : logo (https)<input id="logo" maxlength="2000" placeholder="https://…"></label>
+    <label>Adresse d'une image : photo (https)<input id="photo" maxlength="2000" placeholder="https://…"></label>
+  </div>
+
+  <h2>Mes produits</h2>
+  <div class="card">
+    <div id="prods"></div>
+    <button type="button" class="o s" id="addp">+ Ajouter un produit</button>
+  </div>
+
+  <p><button type="submit" id="save">Enregistrer ma fiche</button></p>
+  <p class="small" id="status"></p>
+</form>
+
+<section id="extra" hidden>
+  <h2>Demandes de réservation</h2>
+  <div class="card" id="resbox"><p class="small">Chargement…</p></div>
+  <h2>Statistiques</h2>
+  <div class="card" id="stats"></div>
+  <h2>Supprimer ma fiche</h2>
+  <div class="card">
+    <p class="small">La fiche et ses produits sont supprimés définitivement.</p>
+    <button class="d" id="del" type="button">Supprimer ma fiche</button>
+    <span id="delask" hidden> Confirmer ? <button class="d s" id="delyes" type="button">Oui, supprimer</button> <button class="o s" id="delno" type="button">Non</button></span>
+  </div>
+</section>
+</main>
+<script>
+(function(){
+var URL_='https://gxkaurpbydwfybwxpoza.supabase.co';
+var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4a2F1cnBieWR3Znlid3hwb3phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MzkyMTYsImV4cCI6MjExMDUxNTIxNn0.xJmNAvAugK-WKOW78ofG5IlRXcJXOkc6YHA2lCg9CBY';
+var $=function(i){return document.getElementById(i)};
+var secret='', farm=null, lat=null, lon=null, pid=null;
+function msg(t,ok){$('msg').innerHTML=t?'<div class="msg '+(ok?'ok':'er')+'"></div>':'';if(t)$('msg').firstChild.textContent=t;window.scrollTo(0,0)}
+function rpc(name,body){return fetch(URL_+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||('Erreur '+r.status));return j})})}
+function uuid(){return (crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c=='x'?r:(r&3|8)).toString(16)}))}
+function newSecret(){var a=new Uint8Array(24);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+function https(v){v=(v||'').trim();if(!v)return'';if(/^https:\/\//i.test(v))return v;if(/^http:\/\//i.test(v))return'https://'+v.slice(7);return'https://'+v}
+
+// secret : dans le fragment de l'adresse (jamais envoyé au serveur), sinon mémorisé sur cet appareil
+var m=/[#&]s=([0-9a-zA-Z_-]{32,})/.exec(location.hash);
+try{ if(m){secret=m[1];localStorage.setItem('kaddi.pro.secret',secret)} else secret=localStorage.getItem('kaddi.pro.secret')||'' }catch(e){ if(m)secret=m[1] }
+if(m&&history.replaceState){history.replaceState(null,'',location.pathname+'#s='+secret)}
+
+function fill(p){
+  ['name','kind','town','tagline','address','description','phone','labels','hours','pickup','website','facebook','instagram'].forEach(function(k){if($(k))$(k).value=p[k]||''});
+  $('logo').value=p.logo_url||'';$('photo').value=p.photo_url||'';$('slot_cap').value=p.slot_cap||3;
+  lat=p.lat;lon=p.lon;pid=p.id;
+  if(lat!=null)$('geomsg').textContent='Position enregistrée.';
+}
+function prodRow(x){
+  x=x||{};var d=document.createElement('div');d.className='prod';d.dataset.id=x.id||uuid();
+  d.innerHTML='<input class="nm" placeholder="Produit" maxlength="80"><input class="pr" type="number" step="0.01" min="0.01" placeholder="Prix €"><input class="un" placeholder="kg, pièce…" maxlength="20" value="kg"><button type="button" class="d s">×</button>';
+  d.querySelector('.nm').value=x.name||'';d.querySelector('.pr').value=x.price!=null?x.price:'';d.querySelector('.un').value=x.unit||'kg';
+  d._x=x;d.querySelector('button').onclick=function(){d.remove()};$('prods').appendChild(d);
+}
+$('addp').onclick=function(){prodRow()};
+$('geo').onclick=function(){
+  var q=($('address').value+' '+$('town').value).trim();if(!q){$('geomsg').textContent='Saisissez l’adresse et la ville.';return}
+  $('geomsg').textContent='Recherche…';
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q='+encodeURIComponent(q)).then(function(r){return r.json()}).then(function(a){
+    if(a&&a[0]){lat=parseFloat(a[0].lat);lon=parseFloat(a[0].lon);$('geomsg').textContent='Position trouvée ✓'}else $('geomsg').textContent='Adresse introuvable : précisez-la.';
+  }).catch(function(){$('geomsg').textContent='Recherche impossible pour le moment.'});
+};
+function show(){$('f').hidden=false;$('nosecret').hidden=true}
+function load(){
+  return rpc('my_producer',{p_secret:secret}).then(function(j){
+    if(j&&j.producer){farm=j.producer;fill(farm);(j.products||[]).forEach(prodRow);if(!(j.products||[]).length)prodRow();show();$('extra').hidden=false;extra();}
+    else{ // aucune fiche : formulaire vide
+      show();prodRow();
+    }
+  });
+}
+function extra(){
+  rpc('my_reservations',{p_secret:secret}).then(function(rows){
+    rows=(rows||[]).filter(function(r){return r.as_producer});var b=$('resbox');b.innerHTML='';
+    if(!rows.length){b.innerHTML='<p class="small">Aucune demande pour le moment.</p>';return}
+    rows.forEach(function(r){var d=document.createElement('div');d.className='res';
+      var t=document.createElement('div');t.textContent=(r.author||'Un client')+' · '+r.qty+' × '+r.product_name+(r.slot?' · '+r.slot:'');d.appendChild(t);
+      if(r.message){var mm=document.createElement('div');mm.className='small';mm.textContent='« '+r.message+' »';d.appendChild(mm)}
+      var s=document.createElement('span');s.className='st';s.textContent=r.status;d.appendChild(s);
+      if(r.status==='en attente'){[['acceptée','Accepter',''],['refusée','Refuser','o']].forEach(function(a){var bt=document.createElement('button');bt.className='s '+a[2];bt.textContent=a[1];bt.style.marginLeft='8px';bt.onclick=function(){rpc('set_reservation_status',{p_secret:secret,p_id:r.id,p_status:a[0]}).then(extra).catch(function(e){msg(e.message)})};d.appendChild(bt)})}
+      else if(r.status==='acceptée'){var bt=document.createElement('button');bt.className='s o';bt.textContent='Marquer retirée';bt.style.marginLeft='8px';bt.onclick=function(){rpc('set_reservation_status',{p_secret:secret,p_id:r.id,p_status:'retirée'}).then(extra).catch(function(e){msg(e.message)})};d.appendChild(bt)}
+      b.appendChild(d)})
+  }).catch(function(){});
+  rpc('producer_stats',{p_secret:secret}).then(function(rows){
+    var L={view:'Vues de la fiche',click:'Clics (appel, itinéraire, site)',reservation:'Demandes de réservation'};
+    $('stats').innerHTML='<table style="width:100%;border-collapse:collapse"><tr><th align=left>&nbsp;</th><th>7 jours</th><th>30 jours</th></tr>'+(rows||[]).map(function(r){return'<tr><td>'+(L[r.kind]||r.kind)+'</td><td align=center>'+r.last_7_days+'</td><td align=center>'+r.last_30_days+'</td></tr>'}).join('')+'</table>';
+  }).catch(function(){});
+}
+$('f').onsubmit=function(e){
+  e.preventDefault();msg('');
+  var prods=[].slice.call($('prods').children).map(function(d){var n=d.querySelector('.nm').value.trim(),p=parseFloat(d.querySelector('.pr').value);if(!n||!(p>0))return null;
+    var x=d._x||{};return{id:d.dataset.id,name:n,price:p,unit:d.querySelector('.un').value.trim()||'kg',available:x.available!==false,desc:x.descr||'',tags:x.tags||[],reservable:x.reservable!==false,photos:x.photos||[]}}).filter(Boolean);
+  if(lat==null||lon==null){msg('Cliquez d’abord sur « Localiser l’adresse sur la carte ».');return}
+  var p={id:pid||uuid(),name:$('name').value.trim(),kind:$('kind').value,tagline:$('tagline').value.trim(),town:$('town').value.trim(),address:$('address').value.trim(),description:$('description').value.trim(),
+    categories:farm&&farm.categories||[],labels:$('labels').value.trim(),phone:$('phone').value.trim(),pickup:$('pickup').value.trim(),hours:$('hours').value.trim(),lat:lat,lon:lon,
+    logo:https($('logo').value),photo:https($('photo').value),slots:farm&&farm.slots||{},slotCap:parseInt($('slot_cap').value,10)||3,
+    website:https($('website').value),facebook:https($('facebook').value),instagram:https($('instagram').value)};
+  $('save').disabled=true;
+  rpc('save_producer',{p_secret:secret,p:p,p_products:prods}).then(function(id){pid=id;
+    msg('Fiche enregistrée. L’équipe Kaddi la relit avant de la publier ; vous pouvez la modifier à tout moment depuis cette page.',true);
+    return rpc('my_producer',{p_secret:secret});
+  }).then(function(j){if(j&&j.producer){farm=j.producer;$('extra').hidden=false;extra()}}).catch(function(e){msg(e.message)}).then(function(){$('save').disabled=false});
+};
+$('del').onclick=function(){$('delask').hidden=false};
+$('delno').onclick=function(){$('delask').hidden=true};
+$('delyes').onclick=function(){rpc('delete_producer',{p_secret:secret}).then(function(){try{localStorage.removeItem('kaddi.pro.secret')}catch(e){}$('f').hidden=true;$('extra').hidden=true;msg('Votre fiche a été supprimée.',true)}).catch(function(e){msg(e.message)})};
+$('newbtn').onclick=function(){secret=newSecret();try{localStorage.setItem('kaddi.pro.secret',secret)}catch(e){}history.replaceState(null,'',location.pathname+'#s='+secret);show();prodRow();msg('Notez bien l’adresse de cette page : elle contient votre code de modification.',true)};
+if(secret.length>=32){load().catch(function(e){msg(e.message)})}else{$('nosecret').hidden=false}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Producteurs et commerçants – Kaddi</title>
+<meta name="description" content="Les producteurs et commerçants de Pont-Audemer et de sa région sur Kaddi : produits, horaires, réservation, retrait sur place.">
+<link rel="canonical" href="https://kaddi.fr/producteurs.html">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--g:#1B5E20;--g2:#2E7D32;--bg:#EEF3EC;--ink:#1B2A1B;--mut:#4b5a4b;--line:#d8e2d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+h1{color:var(--g);font-size:26px;margin:6px 0 10px}
+h2{color:var(--g);font-size:20px;margin:22px 0 8px}
+p,li,label{font-size:17px;line-height:1.4}
+.small{font-size:14px;color:var(--mut)}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;border:1px solid var(--line)}
+a.item{display:block;text-decoration:none;color:inherit}
+a.item b{color:var(--g);font-size:18px}
+a.lnk{display:inline-block;margin:4px 12px 4px 0;color:var(--g);font-weight:600}
+input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #b7c6b4;border-radius:10px;margin:4px 0 8px}
+button{font:inherit;font-weight:700;border:0;border-radius:24px;padding:11px 18px;background:var(--g2);color:#fff;cursor:pointer}
+.msg{padding:12px;border-radius:10px;margin:12px 0;font-weight:600}.ok{background:#dff3e0;color:#14532d}.er{background:#fde7e5;color:#8c1d18}
+.pl{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0}
+img.ph{max-width:100%;border-radius:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p class="small"><a href="/">← kaddi.fr</a></p>
+<div id="list"><h1>Producteurs et commerçants</h1><p class="small">Autour de Pont-Audemer. Vous réservez en ligne et vous payez sur place.</p><div id="items"><p class="small">Chargement…</p></div>
+<p class="small">Vous êtes producteur ou commerçant ? <a href="/pro/">Créez votre fiche</a>.</p></div>
+<div id="one" hidden></div>
+</main>
+<script>
+(function(){
+var URL_='https://gxkaurpbydwfybwxpoza.supabase.co';
+var KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4a2F1cnBieWR3Znlid3hwb3phIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MzkyMTYsImV4cCI6MjExMDUxNTIxNn0.xJmNAvAugK-WKOW78ofG5IlRXcJXOkc6YHA2lCg9CBY';
+var H={apikey:KEY,Authorization:'Bearer '+KEY};
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function get(path){return fetch(URL_+'/rest/v1/'+path,{headers:H}).then(function(r){if(!r.ok)throw new Error('Lecture impossible');return r.json()})}
+function rpc(n,b){return fetch(URL_+'/rest/v1/rpc/'+n,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},H),body:JSON.stringify(b)}).then(function(r){return r.text().then(function(t){var j=null;try{j=JSON.parse(t)}catch(e){}if(!r.ok)throw new Error((j&&j.message)||'Erreur');return j})})}
+function me(){var s='';try{s=localStorage.getItem('kaddi.client')||''}catch(e){}if(s.length<32){var a=new Uint8Array(24);crypto.getRandomValues(a);s=[].map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('');try{localStorage.setItem('kaddi.client',s)}catch(e){}}return s}
+function safe(u){return /^https:\/\/[^\s]+$/.test(u||'')}
+function eur(n){return Number(n).toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}
+
+function list(){
+  $('one').hidden=true;$('list').hidden=false;document.title='Producteurs et commerçants – Kaddi';
+  get('producers?select=id,name,kind,tagline,town&verified=eq.true&order=name').then(function(rows){
+    var b=$('items');b.innerHTML='';
+    if(!rows.length){b.appendChild(el('p','small','Les premières fiches arrivent très bientôt.'));return}
+    rows.forEach(function(r){var a=el('a','card item');a.href='#'+r.id;a.appendChild(el('b',null,r.name));a.appendChild(el('div','small',[r.town,r.tagline].filter(Boolean).join(' · ')));b.appendChild(a)});
+  }).catch(function(){$('items').textContent='Chargement impossible pour le moment.'});
+}
+function one(id){
+  $('list').hidden=true;var o=$('one');o.hidden=false;o.innerHTML='<p class="small">Chargement…</p>';
+  Promise.all([get('producers?select=*&id=eq.'+encodeURIComponent(id)),get('producer_products?select=*&producer_id=eq.'+encodeURIComponent(id)+'&order=pos')]).then(function(r){
+    var f=r[0][0],ps=r[1];o.innerHTML='';
+    if(!f){o.appendChild(el('p',null,'Fiche introuvable.'));o.appendChild(Object.assign(el('a'),{href:'#',textContent:'← Tous les producteurs'}));return}
+    document.title=f.name+' – Kaddi';
+    rpc('track_producer',{p_secret:me(),p_producer:f.id,p_kind:'view'}).catch(function(){});
+    var back=el('p','small');var ba=el('a',null,'← Tous les producteurs');ba.href='#';back.appendChild(ba);o.appendChild(back);
+    o.appendChild(el('h1',null,f.name));
+    if(f.tagline)o.appendChild(el('p',null,f.tagline));
+    if(safe(f.photo_url)){var im=el('img','ph');im.src=f.photo_url;im.alt='';o.appendChild(im)}
+    var c=el('div','card');
+    if(f.description)c.appendChild(el('p',null,f.description));
+    [['Adresse',[f.address,f.town].filter(Boolean).join(', ')],['Horaires',f.hours],['Retrait',f.pickup],['Labels',f.labels]].forEach(function(x){if(x[1]){var p=el('p');p.appendChild(el('b',null,x[0]+' : '));p.appendChild(document.createTextNode(x[1]));p.style.whiteSpace='pre-line';c.appendChild(p)}});
+    var L=el('div');
+    function link(t,h,key){if(h&&safe(h)||key==='tel'&&h){var a=el('a','lnk',t);a.href=key==='tel'?'tel:'+h.replace(/[^0-9+]/g,''):h;if(key!=='tel'){a.target='_blank';a.rel='noopener'}a.onclick=function(){rpc('track_producer',{p_secret:me(),p_producer:f.id,p_kind:'click'}).catch(function(){})};L.appendChild(a)}}
+    link('📞 Appeler',f.phone,'tel');link('🌐 Site web',f.website);link('Facebook',f.facebook);link('Instagram',f.instagram);
+    if(f.lat!=null&&f.lon!=null)link('📍 Itinéraire','https://www.google.com/maps/dir/?api=1&destination='+f.lat+','+f.lon);
+    c.appendChild(L);o.appendChild(c);
+    o.appendChild(el('h2',null,'Produits'));
+    var pc=el('div','card');
+    if(!ps.length)pc.appendChild(el('p','small','Les produits arrivent bientôt.'));
+    ps.forEach(function(p){var d=el('div','pl');d.appendChild(el('span',null,p.name+(p.available?'':' (indisponible)')));d.appendChild(el('b',null,eur(p.price)+' / '+p.unit));pc.appendChild(d)});
+    o.appendChild(pc);
+    if(ps.some(function(p){return p.available&&p.reservable})){
+      o.appendChild(el('h2',null,'Réserver'));
+      var rc=el('div','card');var sel=el('select');sel.style.cssText='width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid #b7c6b4;margin:4px 0 8px';
+      ps.filter(function(p){return p.available&&p.reservable}).forEach(function(p){var op=el('option',null,p.name+' – '+eur(p.price)+' / '+p.unit);op.value=p.name;sel.appendChild(op)});
+      var q=el('input');q.type='number';q.min=1;q.max=50;q.value=1;var a=el('input');a.placeholder='Votre prénom';a.maxLength=40;var m=el('textarea');m.placeholder='Message (facultatif)';m.maxLength=200;
+      var bt=el('button',null,'Envoyer la demande');var st=el('div');
+      bt.onclick=function(){
+        if(!a.value.trim()){st.className='msg er';st.textContent='Indiquez votre prénom.';return}
+        bt.disabled=true;
+        rpc('reserve',{p_secret:me(),p:{id:(crypto.randomUUID?crypto.randomUUID():null),producerId:f.id,author:a.value.trim(),productName:sel.value,qty:parseInt(q.value,10)||1,message:m.value.trim()}}).then(function(){st.className='msg ok';st.textContent='Demande envoyée. Le producteur vous répond, puis vous payez sur place au retrait.'}).catch(function(e){st.className='msg er';st.textContent=e.message}).then(function(){bt.disabled=false});
+      };
+      [el('label',null,'Produit'),sel,el('label',null,'Quantité'),q,a,m,bt,st].forEach(function(n){rc.appendChild(n)});o.appendChild(rc);
+    }
+    o.appendChild(el('p','small','Paiement sur place, sans commission pour le producteur.'));
+  }).catch(function(){o.innerHTML='<p>Chargement impossible pour le moment.</p>'});
+}
+function route(){var h=location.hash.slice(1);if(/^[0-9a-f-]{36}$/.test(h))one(h);else list()}
+window.addEventListener('hashchange',route);route();
+})();
+</script>
+</body>
+</html>
